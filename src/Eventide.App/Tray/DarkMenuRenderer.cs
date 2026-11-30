@@ -1,26 +1,44 @@
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
+using Eventide.Core.Appearance;
 
 namespace Eventide.App.Tray;
 
-/// <summary>Eventide palette for the tray menu (Color Hunt "#202734 · #36415A · #B7D894 · #E0F8C7").</summary>
+/// <summary>Colours of the tray menu; follow the theme and accent of the settings (see <see cref="Apply"/>).</summary>
 internal static class Palette
 {
-    public static readonly Color Background = ColorTranslator.FromHtml("#202734");
-    public static readonly Color Surface = ColorTranslator.FromHtml("#36415A");
-    public static readonly Color Hover = ColorTranslator.FromHtml("#2D3649");
-    public static readonly Color Border = ColorTranslator.FromHtml("#36415A");
-    public static readonly Color Accent = ColorTranslator.FromHtml("#B7D894");
-    public static readonly Color AccentSoft = ColorTranslator.FromHtml("#34423A");
-    public static readonly Color Highlight = ColorTranslator.FromHtml("#E0F8C7");
-    public static readonly Color Text = ColorTranslator.FromHtml("#EEF2F7");
-    public static readonly Color TextMuted = ColorTranslator.FromHtml("#A9B4C6");
-    public static readonly Color TextDisabled = ColorTranslator.FromHtml("#7A8497");
+    public static Color Background { get; private set; } = ColorTranslator.FromHtml("#2C2C2C");
+    public static Color Surface { get; private set; } = ColorTranslator.FromHtml("#333333");
+    public static Color Hover { get; private set; } = ColorTranslator.FromHtml("#383838");
+    public static Color Border { get; private set; } = ColorTranslator.FromHtml("#3D3D3D");
+    public static Color Accent { get; private set; } = ColorTranslator.FromHtml("#B7D894");
+    public static Color AccentSoft { get; private set; } = ColorTranslator.FromHtml("#3A4433");
+    public static Color Highlight { get; private set; } = Color.White;
+    public static Color Text { get; private set; } = Color.White;
+    public static Color TextMuted { get; private set; } = ColorTranslator.FromHtml("#C5C5C5");
+    public static Color TextDisabled { get; private set; } = ColorTranslator.FromHtml("#7A7A7A");
+
+    /// <summary>Takes over an (opaque) theme palette: Dark, Light or Eventide.</summary>
+    public static void Apply(ThemePalette p)
+    {
+        Background = C(p.DropDown);
+        Surface = C(p.SurfaceRaised);
+        Hover = C(p.DropDownHover);
+        Border = C(p.Border);
+        Accent = C(p.Accent);
+        AccentSoft = C(p.DropDown.Mix(p.Accent, p.IsLight ? 0.16 : 0.22));
+        Highlight = C(p.Highlight);
+        Text = C(p.TextPrimary);
+        TextMuted = C(p.TextSecondary);
+        TextDisabled = C(p.TextDisabled);
+    }
+
+    private static Color C(Rgb c) => Color.FromArgb(255, c.R, c.G, c.B);
 }
 
 /// <summary>
-/// Dark tray menu: rounded hover, icons on the left, check state as an accent frame around the icon
+/// Tray menu in the theme colours: rounded hover, icons on the left, check state as an accent frame around the icon
 /// (never system blue), muted status line.
 /// </summary>
 internal sealed class DarkMenuRenderer : ToolStripProfessionalRenderer

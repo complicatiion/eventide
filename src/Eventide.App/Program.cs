@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using Eventide.Core.Ipc;
+using Eventide.Core.Settings;
 using Eventide.Platform.Windows;
 
 namespace Eventide.App;
@@ -25,6 +26,9 @@ internal static class Program
     public static int Main(string[] args)
     {
         bool Has(string flag) => args.Any(a => string.Equals(a, flag, StringComparison.OrdinalIgnoreCase));
+
+        // Start values of the installer (theme, accent, transparency, hints) for new settings files.
+        SettingsStore.InstallerDefaults = WindowsAppearance.ApplyInstallerDefaults;
 
         if (Has("--enable-gamma-range"))
         {

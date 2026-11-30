@@ -16,7 +16,7 @@
   <Application.Styles>
     <FluentTheme>
       <FluentTheme.Palettes>
-        <!-- Accent instead of system blue: switches, radio buttons, check marks, sliders, selection, focus -->
+        <!-- Start values only: Theme/ThemeManager.cs sets theme, accent and all control colours at runtime -->
         <ColorPaletteResources x:Key="Dark"
                                Accent="#FFB7D894"
                                RegionColor="#FF202734"
@@ -28,6 +28,17 @@
                                ChromeLow="#FF1B2130"
                                ChromeAltLow="#FFEEF2F7"
                                BaseHigh="#FFEEF2F7" />
+        <ColorPaletteResources x:Key="Light"
+                               Accent="#FF0078D4"
+                               RegionColor="#FFF3F3F3"
+                               AltHigh="#FFF3F3F3"
+                               ListLow="#FFF7F7F7"
+                               ListMedium="#FFEAEAEA"
+                               ChromeMediumLow="#FFFCFCFC"
+                               ChromeMedium="#FFF7F7F7"
+                               ChromeLow="#FFEBEBEB"
+                               ChromeAltLow="#FF1B1B1B"
+                               BaseHigh="#FF1B1B1B" />
       </FluentTheme.Palettes>
     </FluentTheme>
     <StyleInclude Source="avares://Eventide/Theme/Styles.axaml" />

@@ -4,11 +4,12 @@ using Avalonia.Animation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media.Transformation;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 
 namespace Eventide.App.SettingsUi;
 
-public partial class MainWindow : Window
+public partial class MainWindow : Window, IDialogs
 {
     private SettingsViewModel? _viewModel;
 
@@ -28,6 +29,7 @@ public partial class MainWindow : Window
             if (_viewModel is not null)
             {
                 _viewModel.PropertyChanged += OnViewModelChanged;
+                _viewModel.Dialogs = this;
             }
         };
     }
@@ -53,6 +55,8 @@ public partial class MainWindow : Window
         {
             SettingsPage.Filter => PageFilter,
             SettingsPage.Schedule => PageSchedule,
+            SettingsPage.Automation => PageAutomation,
+            SettingsPage.Displays => PageDisplays,
             SettingsPage.General => PageGeneral,
             SettingsPage.About => PageAbout,
             _ => PageStatus,
@@ -101,4 +105,32 @@ public partial class MainWindow : Window
             area.X + (int)((area.Width - (Width * scaling)) / 2),
             area.Y + (int)((area.Height - (Height * scaling)) / 2));
     }
+
+    // ------------------------------------------------------------------ IDialogs
+
+    public async Task<string?> SaveFileAsync(string title, string suggestedName)
+    {
+        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = title,
+            SuggestedFileName = suggestedName,
+            DefaultExtension = "json",
+            FileTypeChoices = [new FilePickerFileType("JSON") { Patterns = ["*.json"] }],
+        });
+        return file?.TryGetLocalPath();
+    }
+
+    public async Task<string?> OpenFileAsync(string title, string extension)
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = title,
+            AllowMultiple = false,
+            FileTypeFilter = [new FilePickerFileType(extension.ToUpperInvariant()) { Patterns = [$"*.{extension}"] }],
+        });
+        return files.Count > 0 ? files[0].TryGetLocalPath() : null;
+    }
+
+    public Task<bool> ConfirmAsync(string title, string text, string okText) =>
+        new ConfirmWindow(title, text, okText).ShowDialog<bool>(this);
 }

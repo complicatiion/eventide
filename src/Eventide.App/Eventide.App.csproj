@@ -85,25 +85,18 @@
   </ItemGroup>
 
   <!--
-    Installer: after every Release build, Inno Setup (ISCC) compiles build\installer\eventide.iss from the build folder.
-    Output: artifacts\eventide_v<version>_setup.exe. Skipped (warning only) when Inno Setup 6 is not installed;
-    switch off with /p:EventideSkipInstaller=true (publish.ps1, CI).
+    Installer: after every Release build, build\build.ps1 (Windows PowerShell 5.1, present on every Windows) packs the
+    self-contained build folder with Inno Setup → artifacts\eventide_v<version>_setup.exe (+ .sha256).
+    A failing Inno Setup run fails the build (error EVT…); a missing Inno Setup installation is only a warning.
+    Switched off with /p:EventideSkipInstaller=true (build.ps1 itself, CI) and while publishing.
   -->
   <Target Name="EventideInstaller" AfterTargets="Build"
           Condition="'$(Configuration)' == 'Release' and '$(OS)' == 'Windows_NT' and '$(EventideSkipInstaller)' != 'true' and '$(_IsPublishing)' != 'true'">
     <PropertyGroup>
-      <EventideIscc Condition="Exists('$(MSBuildProgramFiles32)\Inno Setup 6\ISCC.exe')">$(MSBuildProgramFiles32)\Inno Setup 6\ISCC.exe</EventideIscc>
-      <EventideIscc Condition="'$(EventideIscc)' == '' and Exists('$(ProgramW6432)\Inno Setup 6\ISCC.exe')">$(ProgramW6432)\Inno Setup 6\ISCC.exe</EventideIscc>
-      <EventideIscc Condition="'$(EventideIscc)' == '' and Exists('$(LOCALAPPDATA)\Programs\Inno Setup 6\ISCC.exe')">$(LOCALAPPDATA)\Programs\Inno Setup 6\ISCC.exe</EventideIscc>
-      <EventideIss>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\build\installer\eventide.iss'))</EventideIss>
-      <EventideArtifacts>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\artifacts'))</EventideArtifacts>
+      <EventideBuildScript>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\build\build.ps1'))</EventideBuildScript>
       <EventideSourceDir>$([System.IO.Path]::GetFullPath('$(TargetDir)').TrimEnd('\'))</EventideSourceDir>
     </PropertyGroup>
-    <Warning Condition="'$(EventideIscc)' == ''" Text="Inno Setup 6 (ISCC.exe) not found – Eventide installer skipped. Install it from https://jrsoftware.org/isinfo.php" />
-    <MakeDir Condition="'$(EventideIscc)' != ''" Directories="$(EventideArtifacts)" />
-    <Exec Condition="'$(EventideIscc)' != ''"
-          Command="&quot;$(EventideIscc)&quot; /Q &quot;/DSourceDir=$(EventideSourceDir)&quot; &quot;/DOutputDir=$(EventideArtifacts)&quot; &quot;$(EventideIss)&quot;" />
-    <Message Condition="'$(EventideIscc)' != ''" Importance="high" Text="Eventide installer: $(EventideArtifacts)\eventide_v$(Version)_setup.exe" />
+    <Exec Command="powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;$(EventideBuildScript)&quot; -InstallerOnly -SourceDir &quot;$(EventideSourceDir)&quot;" />
   </Target>
 
 </Project>

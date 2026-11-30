@@ -22,6 +22,8 @@ public enum SettingsPage
     Status,
     Schedule,
     Filter,
+    Automation,
+    Displays,
     General,
     About,
 }
@@ -71,7 +73,10 @@ public sealed partial class SettingsViewModel : ObservableObject
             }
 
             await RefreshStatusAsync();
+            PickUpExternalChanges();
         };
+        InitFeatures();
+        InitAppearance();
         _poll.Start();
         _ = RefreshStatusAsync();
     }
@@ -87,6 +92,10 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public bool IsFilterPage { get => Page == SettingsPage.Filter; set => Go(value, SettingsPage.Filter); }
 
+    public bool IsAutomationPage { get => Page == SettingsPage.Automation; set => Go(value, SettingsPage.Automation); }
+
+    public bool IsDisplaysPage { get => Page == SettingsPage.Displays; set => Go(value, SettingsPage.Displays); }
+
     public bool IsGeneralPage { get => Page == SettingsPage.General; set => Go(value, SettingsPage.General); }
 
     public bool IsAboutPage { get => Page == SettingsPage.About; set => Go(value, SettingsPage.About); }
@@ -95,18 +104,11 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         SettingsPage.Schedule => "NavSchedule",
         SettingsPage.Filter => "NavFilter",
+        SettingsPage.Automation => "NavAutomation",
+        SettingsPage.Displays => "NavDisplays",
         SettingsPage.General => "NavGeneral",
         SettingsPage.About => "NavAbout",
         _ => "NavStatus",
-    });
-
-    public string PageSubtitle => Loc.T(Page switch
-    {
-        SettingsPage.Schedule => "ScheduleSub",
-        SettingsPage.Filter => "FilterSub",
-        SettingsPage.General => "GeneralSub",
-        SettingsPage.About => "AboutSub",
-        _ => "StatusSub",
     });
 
     /// <summary>Save / Discard only make sense on the pages with edited values.</summary>
@@ -125,10 +127,11 @@ public sealed partial class SettingsViewModel : ObservableObject
         OnPropertyChanged(nameof(IsStatusPage));
         OnPropertyChanged(nameof(IsSchedulePage));
         OnPropertyChanged(nameof(IsFilterPage));
+        OnPropertyChanged(nameof(IsAutomationPage));
+        OnPropertyChanged(nameof(IsDisplaysPage));
         OnPropertyChanged(nameof(IsGeneralPage));
         OnPropertyChanged(nameof(IsAboutPage));
         OnPropertyChanged(nameof(PageTitle));
-        OnPropertyChanged(nameof(PageSubtitle));
         OnPropertyChanged(nameof(ShowFooter));
 
         // Live preview only while the filter page is open.
@@ -145,6 +148,11 @@ public sealed partial class SettingsViewModel : ObservableObject
         {
             RefreshGammaState();
             Autostart = Platform.Windows.Autostart.IsEnabled();
+        }
+
+        if (value == SettingsPage.Displays)
+        {
+            RefreshMonitors();
         }
     }
 
@@ -303,9 +311,20 @@ public sealed partial class SettingsViewModel : ObservableObject
         KelvinChanged();
     }
 
-    partial void OnLatitudeTextChanged(string value) => Changed();
+    partial void OnLatitudeTextChanged(string value) => CoordinatesEdited();
 
-    partial void OnLongitudeTextChanged(string value) => Changed();
+    partial void OnLongitudeTextChanged(string value) => CoordinatesEdited();
+
+    /// <summary>Coordinates typed by hand (or from Windows): a previously chosen city name no longer fits.</summary>
+    private void CoordinatesEdited()
+    {
+        if (!_loading && !_selectingCity && LocationName.Length > 0)
+        {
+            LocationName = string.Empty;
+        }
+
+        Changed();
+    }
 
     partial void OnScheduleStartChanged(TimeSpan? value) => Changed();
 
@@ -319,6 +338,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     private void KelvinChanged()
     {
+        RaiseDayToNight();
         OnPropertyChanged(nameof(NightKelvin));
         OnPropertyChanged(nameof(NightKelvinText));
         OnPropertyChanged(nameof(PreviewBrush));
@@ -355,6 +375,10 @@ public sealed partial class SettingsViewModel : ObservableObject
             ScheduleStart = s.ScheduleStart.ToTimeSpan();
             ScheduleEnd = s.ScheduleEnd.ToTimeSpan();
             TransitionMinutes = s.TransitionMinutes;
+            RedMode = s.RedMode;
+            DayFilter = s.DayFilter;
+            DayFilterKelvin = s.DayFilterKelvin;
+            LocationName = s.LocationName ?? string.Empty;
             SetLocationStatus(string.Empty, LocationStatus.None);
         }
         finally
@@ -383,6 +407,15 @@ public sealed partial class SettingsViewModel : ObservableObject
         target.Intensity = Intensity;
         target.CustomKelvin = (int)Math.Round(CustomKelvin);
         target.TransitionMinutes = (int)Math.Round(TransitionMinutes);
+        target.RedMode = RedMode;
+        target.DayFilter = DayFilter;
+        target.DayFilterKelvin = (int)Math.Round(DayFilterKelvin);
+        target.LocationName = string.IsNullOrWhiteSpace(LocationName) ? null : LocationName.Trim();
+        if (target.Intensity != _saved.Intensity || target.CustomKelvin != _saved.CustomKelvin || target.RedMode != _saved.RedMode
+            || target.DayFilter != _saved.DayFilter || target.DayFilterKelvin != _saved.DayFilterKelvin)
+        {
+            target.ActiveProfile = null; // edited by hand: no longer the profile
+        }
         if (ScheduleStart is { } start)
         {
             target.ScheduleStart = TimeOnly.FromTimeSpan(start);
@@ -413,6 +446,10 @@ public sealed partial class SettingsViewModel : ObservableObject
                && edited.ScheduleEnd == s.ScheduleEnd
                && edited.Latitude == s.Latitude
                && edited.Longitude == s.Longitude
+               && edited.RedMode == s.RedMode
+               && edited.DayFilter == s.DayFilter
+               && edited.DayFilterKelvin == s.DayFilterKelvin
+               && edited.LocationName == s.LocationName
                && LocationTextMatches(s);
     }
 
@@ -722,12 +759,21 @@ public sealed partial class SettingsViewModel : ObservableObject
         {
             FilterPhase.Off => Loc.T("StOff"),
             FilterPhase.Paused => Loc.F("StPausedFmt", Loc.When(status.PausedUntil ?? now, now)),
-            FilterPhase.Day => Loc.T("StDay"),
+            FilterPhase.Day => _saved.DayFilter ? Loc.F("StDayFmt", _saved.DayKelvin) : Loc.T("StDay"),
             FilterPhase.Dusk => Loc.T("StDusk"),
             FilterPhase.Dawn => Loc.T("StDawn"),
             _ when status.Mode == FilterMode.AlwaysOn => Loc.T("StAlways"),
             _ => Loc.T("StNight"),
         };
+        if (status.AutoPausedBy is { } by)
+        {
+            StatusHeadline = Loc.F("StAutoPausedFmt", by == "fullscreen" ? Loc.T("AutoFullscreen") : by);
+        }
+        else if (status.RedMode && status.Phase == FilterPhase.Night && !status.RemoteSession)
+        {
+            StatusHeadline = Loc.T("StRed");
+        }
+
         StatusDetail = status.PreviewActive
             ? $"{Loc.T("StPreview")} · {status.AppliedKelvin} K"
             : status.NextChange is { } next && status.Phase is not (FilterPhase.Off or FilterPhase.Paused)
@@ -770,6 +816,11 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (status.LocationApproximate && status.Mode == FilterMode.Auto)
         {
             Notices.Add(Info(Loc.T("NoticeApproxLocation")));
+        }
+
+        if (status.HotkeysEnabled && status.HotkeyConflicts.Count > 0)
+        {
+            Notices.Add(Warn(Loc.F("HotkeyConflictFmt", string.Join(", ", status.HotkeyConflicts))));
         }
     }
 
@@ -1103,7 +1154,6 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
 
         OnPropertyChanged(nameof(PageTitle));
-        OnPropertyChanged(nameof(PageSubtitle));
         OnPropertyChanged(nameof(ToggleText));
         OnPropertyChanged(nameof(TransitionText));
         OnPropertyChanged(nameof(SunPreview));
@@ -1116,6 +1166,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         OnPropertyChanged(nameof(Pause120Text));
         OnPropertyChanged(nameof(Pause240Text));
         OnPropertyChanged(nameof(PauseHintText));
+        RefreshAppearanceTexts();
         ApplyStatus(_status);
     }
 

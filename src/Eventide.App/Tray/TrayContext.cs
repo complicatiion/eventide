@@ -1,11 +1,15 @@
 using System.Diagnostics;
 using System.Drawing;
 using System.Windows.Forms;
+using System.Reflection;
 using Eventide.Core.Color;
+using Eventide.Core.Input;
+using Eventide.Core.Appearance;
 using Eventide.Core.Ipc;
 using Eventide.Core.Localization;
 using Eventide.Core.Scheduling;
 using Eventide.Core.Settings;
+using Eventide.Core.Updates;
 using Eventide.Platform.Windows;
 using Microsoft.Win32;
 using WinFormsTimer = System.Windows.Forms.Timer;
@@ -26,6 +30,9 @@ internal sealed class TrayContext : ApplicationContext
     private readonly FilterEngine _engine;
     private readonly TrayPipeServer _pipe;
     private readonly WinFormsTimer _delayedRefresh = new() { Interval = 1500 };
+    private readonly WinFormsTimer _updateTimer = new() { Interval = 60 * 60 * 1000 };
+    private readonly WinFormsTimer _adjustPreviewEnd = new() { Interval = 1600 };
+    private readonly HotkeyWindow _hotkeys = new();
     private readonly Font _font = new("Segoe UI", 9f);
     private readonly Font _boldFont = new("Segoe UI", 9f, FontStyle.Bold);
 
@@ -38,6 +45,12 @@ internal sealed class TrayContext : ApplicationContext
     private ToolStripMenuItem _modeAlways = null!;
     private ToolStripMenuItem _intensityItem = null!;
     private readonly Dictionary<IntensityPreset, ToolStripMenuItem> _intensityItems = [];
+    private ToolStripMenuItem _warmerItem = null!;
+    private ToolStripMenuItem _coolerItem = null!;
+    private ToolStripMenuItem _redItem = null!;
+    private ToolStripMenuItem _profilesItem = null!;
+    private string _profileSignature = string.Empty;
+    private string? _balloonUrl;
     private ToolStripMenuItem _pauseItem = null!;
     private readonly Dictionary<int, ToolStripMenuItem> _pausePresetItems = [];
     private ToolStripMenuItem _pauseCustom = null!;
@@ -55,6 +68,7 @@ internal sealed class TrayContext : ApplicationContext
         var firstRun = !File.Exists(_store.FilePath);
         var settings = _store.Load();
         Loc.SetLanguage(settings.Language);
+        ApplyAppearance(settings);
 
         _menu = BuildMenu();
 
@@ -72,6 +86,26 @@ internal sealed class TrayContext : ApplicationContext
         _notify.MouseClick += OnTrayClick;
 
         _pipe = new TrayPipeServer(ui, Handle);
+        _hotkeys.Pressed += OnHotkey;
+        _hotkeys.Apply(settings.HotkeysEnabled);
+        _adjustPreviewEnd.Tick += (_, _) =>
+        {
+            _adjustPreviewEnd.Stop();
+            _engine.EndPreview();
+            UpdateUi();
+        };
+
+        // Optional update check: two minutes after the start, then every hour (at most one request per 24 h).
+        _updateTimer.Tick += async (_, _) => await CheckForUpdateAsync();
+        _updateTimer.Interval = 2 * 60 * 1000;
+        _updateTimer.Start();
+        _notify.BalloonTipClicked += (_, _) =>
+        {
+            if (_balloonUrl is { } url)
+            {
+                OpenUrl(url);
+            }
+        };
         _delayedRefresh.Tick += (_, _) =>
         {
             _delayedRefresh.Stop();
@@ -144,6 +178,9 @@ internal sealed class TrayContext : ApplicationContext
             SystemEvents.SessionEnding -= OnSessionEnding;
             SystemEvents.SessionEnded -= OnSessionEnded;
             Loc.Changed -= UpdateUi;
+            _hotkeys.Dispose();
+            _updateTimer.Dispose();
+            _adjustPreviewEnd.Dispose();
             _pipe.Dispose();
             _engine.Dispose();
             _notify.Visible = false;
@@ -188,7 +225,15 @@ internal sealed class TrayContext : ApplicationContext
             _intensityItems[preset] = item;
         }
 
-        AddSubItems(_intensityItem, [.. _intensityItems.Values]);
+        _warmerItem = Item(string.Empty, "warmer", (_, _) => AdjustNight(-EventideSettings.KelvinStep));
+        _coolerItem = Item(string.Empty, "cooler", (_, _) => AdjustNight(EventideSettings.KelvinStep));
+        _redItem = Item(string.Empty, "red", (_, _) => ToggleRedMode());
+        AddSubItems(_intensityItem, [_warmerItem, _coolerItem, new ToolStripSeparator(), .. _intensityItems.Values, new ToolStripSeparator(), _redItem]);
+
+        // Own profiles (filled in UpdateUi; hidden while there are none).
+        _profilesItem = Item(string.Empty, "profile", null);
+        NewDropDown((ToolStripDropDownMenu)_profilesItem.DropDown);
+        _profilesItem.DropDown.Opening += (_, _) => ScaleImages(_profilesItem.DropDown);
 
         // Pause: the default duration (settings window) is marked; an own duration appears as first entry.
         _pauseCustom = Item(string.Empty, "timer", (_, _) => PauseFor(TimeSpan.FromMinutes(_engine.Settings.PauseMinutes)));
@@ -221,6 +266,7 @@ internal sealed class TrayContext : ApplicationContext
             _enabledItem,
             _modeItem,
             _intensityItem,
+            _profilesItem,
             new ToolStripSeparator(),
             _pauseItem,
             _resumeItem,
@@ -273,7 +319,7 @@ internal sealed class TrayContext : ApplicationContext
         return item;
     }
 
-    private void AddSubItems(ToolStripMenuItem parent, params ToolStripMenuItem[] children)
+    private void AddSubItems(ToolStripMenuItem parent, params ToolStripItem[] children)
     {
         NewDropDown((ToolStripDropDownMenu)parent.DropDown);
         parent.DropDownItems.AddRange(children);
@@ -344,6 +390,12 @@ internal sealed class TrayContext : ApplicationContext
             item.Image = selected ? _assets.MenuImage("check", accent: true) : null;
         }
 
+        _warmerItem.Text = Loc.F("TrayWarmerFmt", EventideSettings.KelvinStep);
+        _coolerItem.Text = Loc.F("TrayCoolerFmt", EventideSettings.KelvinStep);
+        SetCheck(_redItem, "red", settings.RedMode);
+        _redItem.Text = Loc.T("TrayRedMode");
+        UpdateProfiles(settings);
+
         _pauseItem.Text = Loc.T("TrayPause");
         var defaultPause = settings.PauseMinutes;
         var suffix = Loc.T("DefaultSuffix");
@@ -376,7 +428,9 @@ internal sealed class TrayContext : ApplicationContext
         _autostartItem.Text = Loc.T("TrayAutostart");
         _exitItem.Text = Loc.T("TrayExit");
 
-        var iconState = !settings.Enabled ? TrayIconState.Off : paused ? TrayIconState.Paused : TrayIconState.On;
+        var iconState = !settings.Enabled ? TrayIconState.Off
+            : paused || _engine.AutoPausedBy is not null ? TrayIconState.Paused
+            : TrayIconState.On;
         if (_iconState != iconState)
         {
             _notify.Icon = _assets.TrayIcon(iconState);
@@ -407,12 +461,23 @@ internal sealed class TrayContext : ApplicationContext
             return $"{Loc.T("StPreview")} · {_engine.AppliedKelvin} K";
         }
 
+        if (status.AutoPausedBy is { } by)
+        {
+            return Loc.F("StAutoPausedFmt", by == "fullscreen" ? Loc.T("AutoFullscreen") : by);
+        }
+
+        var red = status.RedMode && state.Phase is FilterPhase.Night or FilterPhase.Dusk or FilterPhase.Dawn;
+        if (red)
+        {
+            return state.Phase == FilterPhase.Night ? Loc.T("StRed") : $"{Loc.T("StRed")} · {(state.Phase == FilterPhase.Dusk ? Loc.T("StDusk") : Loc.T("StDawn"))}";
+        }
+
         var next = state.NextChange is { } n ? " · " + Loc.F("StNextFmt", Loc.When(n, now)) : string.Empty;
         return state.Phase switch
         {
             FilterPhase.Off => Loc.T("StOff"),
             FilterPhase.Paused => Loc.F("StPausedFmt", Loc.When(state.PausedUntil ?? now, now)),
-            FilterPhase.Day => Loc.T("StDay") + next,
+            FilterPhase.Day => (_engine.Settings.DayFilter ? Loc.F("StDayFmt", _engine.Settings.DayKelvin) : Loc.T("StDay")) + next,
             FilterPhase.Dusk => $"{Loc.T("StDusk")} · {state.TargetKelvin} K",
             FilterPhase.Dawn => $"{Loc.T("StDawn")} · {state.TargetKelvin} K",
             _ when _engine.Settings.Mode == FilterMode.AlwaysOn => $"{Loc.T("StAlways")} · {state.TargetKelvin} K",
@@ -448,6 +513,162 @@ internal sealed class TrayContext : ApplicationContext
         });
     }
 
+    /// <summary>
+    /// Warmer (negative) / cooler (positive) for the active phase: by day the day value (day filter on), else the
+    /// night value; shown for a moment as preview.
+    /// </summary>
+    private void AdjustNight(int delta)
+    {
+        var day = _engine.State.NightFactor < 0.5;
+        var settings = _store.Update(s => s.AdjustKelvin(delta, day));
+        _engine.Apply(settings);
+        if (settings.Enabled && !settings.IsPaused(DateTimeOffset.Now))
+        {
+            _engine.SetPreview(day && settings.DayFilter ? settings.DayKelvin : settings.NightKelvin);
+            _adjustPreviewEnd.Stop();
+            _adjustPreviewEnd.Start();
+        }
+
+        UpdateUi();
+    }
+
+    private void ToggleRedMode() => ChangeSettings(s =>
+    {
+        s.RedMode = !s.RedMode;
+        s.ActiveProfile = null;
+    });
+
+    private void ApplyProfile(string name) => ChangeSettings(s =>
+    {
+        if (s.Profiles.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)) is { } profile)
+        {
+            s.ApplyProfile(profile);
+        }
+    });
+
+    /// <summary>Rebuilds the profile submenu when the list changed; marks the active profile.</summary>
+    private void UpdateProfiles(EventideSettings settings)
+    {
+        _profilesItem.Text = Loc.T("TrayProfiles");
+        _profilesItem.Visible = settings.Profiles.Count > 0;
+        var signature = string.Join('|', settings.Profiles.Select(p => p.Name));
+        if (signature != _profileSignature)
+        {
+            _profileSignature = signature;
+            foreach (var old in _profilesItem.DropDownItems.Cast<ToolStripItem>().ToList())
+            {
+                old.Dispose();
+            }
+
+            _profilesItem.DropDownItems.Clear();
+            foreach (var profile in settings.Profiles)
+            {
+                var name = profile.Name;
+                _profilesItem.DropDownItems.Add(Item(name, null, (_, _) => ApplyProfile(name)));
+            }
+        }
+
+        foreach (ToolStripItem entry in _profilesItem.DropDownItems)
+        {
+            if (entry is ToolStripMenuItem item)
+            {
+                var active = string.Equals(item.Text, settings.ActiveProfile, StringComparison.OrdinalIgnoreCase);
+                item.Checked = active;
+                item.Image = active ? _assets.MenuImage("check", accent: true) : null;
+            }
+        }
+    }
+
+    private void OnHotkey(HotkeyAction action)
+    {
+        var now = DateTimeOffset.Now;
+        switch (action)
+        {
+            case HotkeyAction.Toggle:
+                Toggle();
+                break;
+            case HotkeyAction.Pause when _engine.Settings.IsPaused(now):
+                Resume();
+                break;
+            case HotkeyAction.Pause when _engine.Settings.Enabled:
+                if (_engine.Settings.PauseMinutes == EventideSettings.PauseUntilMorning)
+                {
+                    PauseUntilMorning();
+                }
+                else
+                {
+                    PauseFor(TimeSpan.FromMinutes(_engine.Settings.PauseMinutes));
+                }
+
+                break;
+            case HotkeyAction.Warmer:
+                AdjustNight(-EventideSettings.KelvinStep);
+                break;
+            case HotkeyAction.Cooler:
+                AdjustNight(EventideSettings.KelvinStep);
+                break;
+            case HotkeyAction.RedMode:
+                ToggleRedMode();
+                break;
+        }
+    }
+
+    /// <summary>Opt-in: at most once per 24 h; a new release is announced once with a balloon tip.</summary>
+    private async Task CheckForUpdateAsync()
+    {
+        _updateTimer.Interval = 60 * 60 * 1000;
+        var settings = _engine.Settings;
+        if (!settings.UpdateCheckEnabled || (settings.LastUpdateCheck is { } last && DateTimeOffset.Now - last < TimeSpan.FromHours(24)))
+        {
+            return;
+        }
+
+        var result = await UpdateChecker.CheckAsync(CurrentVersion);
+        if (_disposed)
+        {
+            return;
+        }
+
+        var announce = false;
+        var updated = _store.Update(s =>
+        {
+            s.LastUpdateCheck = DateTimeOffset.Now;
+            if (result.Outcome is UpdateCheckOutcome.UpToDate or UpdateCheckOutcome.UpdateAvailable)
+            {
+                s.LatestVersion = result.LatestVersion;
+                s.LatestReleaseUrl = result.ReleaseUrl;
+            }
+
+            if (result.Outcome == UpdateCheckOutcome.UpdateAvailable && s.NotifiedVersion != result.LatestVersion)
+            {
+                s.NotifiedVersion = result.LatestVersion;
+                announce = true;
+            }
+        });
+        _engine.Apply(updated);
+
+        if (announce)
+        {
+            _balloonUrl = result.ReleaseUrl ?? UpdateChecker.ReleasesPage;
+            _notify.ShowBalloonTip(10000, Loc.F("UpdateBalloonTitleFmt", result.LatestVersion), Loc.T("UpdateBalloonText"), ToolTipIcon.Info);
+        }
+    }
+
+    public static string CurrentVersion =>
+        typeof(TrayContext).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0.0.0";
+
+    private static void OpenUrl(string url)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose();
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            LogError(ex);
+        }
+    }
+
     private void PauseFor(TimeSpan duration) => ChangeSettings(s => s.PausedUntil = DateTimeOffset.Now + duration);
 
     private void PauseUntilMorning()
@@ -462,6 +683,7 @@ internal sealed class TrayContext : ApplicationContext
     {
         var settings = _store.Update(change);
         _engine.Apply(settings);
+        _hotkeys.Apply(settings.HotkeysEnabled);
         UpdateUi();
     }
 
@@ -469,7 +691,9 @@ internal sealed class TrayContext : ApplicationContext
     {
         var settings = _store.Load();
         Loc.SetLanguage(settings.Language);
+        ApplyAppearance(settings);
         _engine.Apply(settings);
+        _hotkeys.Apply(settings.HotkeysEnabled);
         UpdateUi();
     }
 
@@ -542,6 +766,12 @@ internal sealed class TrayContext : ApplicationContext
             case TrayCommand.ShowSettings:
                 OpenSettings();
                 break;
+            case TrayCommand.AdjustNight when request.Kelvin is { } delta:
+                AdjustNight(Math.Clamp(delta, -2000, 2000));
+                break;
+            case TrayCommand.UpdateCheck:
+                Reload();
+                break;
             case TrayCommand.Exit:
                 // Answer first, then quit.
                 var timer = new WinFormsTimer { Interval = 300 };
@@ -557,7 +787,7 @@ internal sealed class TrayContext : ApplicationContext
                 return new TrayResponse(false, Error: "unknown command");
         }
 
-        return new TrayResponse(true, _engine.Status());
+        return new TrayResponse(true, _engine.Status() with { HotkeyConflicts = _hotkeys.Conflicts });
     }
 
     // ------------------------------------------------------------------ System events
@@ -583,12 +813,25 @@ internal sealed class TrayContext : ApplicationContext
 
     private void OnUserPreferenceChanged(object? sender, UserPreferenceChangedEventArgs e)
     {
-        if (e.Category is UserPreferenceCategory.General or UserPreferenceCategory.VisualStyle)
+        if (e.Category is UserPreferenceCategory.General or UserPreferenceCategory.VisualStyle or UserPreferenceCategory.Color)
         {
-            // Taskbar switched between light and dark: reload the tray icon variant.
-            _assets.ClearIcons();
+            // Taskbar light / dark or Windows accent changed: tray icon variant and menu colours.
+            ApplyAppearance(_store.Load());
             _iconState = null;
             UpdateUi();
+        }
+    }
+
+    /// <summary>Theme and accent of the settings for menu colours, menu icons and the tray icon.</summary>
+    private void ApplyAppearance(EventideSettings settings)
+    {
+        var palette = ThemePalettes.Build(settings.Theme, WindowsAppearance.EffectiveAccent(settings), transparent: false);
+        Palette.Apply(palette);
+        _assets.SetColors(palette.MenuIcon, palette.Accent, Rgb.Parse(WindowsAppearance.EffectiveAccent(settings)));
+        _iconState = null;
+        if (_menu is not null)
+        {
+            _menu.Invalidate(true);
         }
     }
 

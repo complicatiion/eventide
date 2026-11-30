@@ -80,12 +80,12 @@ public sealed class FilterScheduler
     {
         if (!_settings.Enabled)
         {
-            return new FilterState(FilterPhase.Off, 0, _settings.DayKelvin, null, null, LocationApproximate);
+            return new FilterState(FilterPhase.Off, 0, ColorTemperature.NeutralKelvin, null, null, LocationApproximate);
         }
 
         if (_settings.IsPaused(now))
         {
-            return new FilterState(FilterPhase.Paused, 0, _settings.DayKelvin, _settings.PausedUntil, _settings.PausedUntil, LocationApproximate);
+            return new FilterState(FilterPhase.Paused, 0, ColorTemperature.NeutralKelvin, _settings.PausedUntil, _settings.PausedUntil, LocationApproximate);
         }
 
         var factor = NightFactor(now);

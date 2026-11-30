@@ -5,7 +5,7 @@
         x:DataType="ui:SettingsViewModel"
         Title="Eventide"
         Icon="avares://Eventide/Assets/eventide.ico"
-        Width="980" Height="860" MinWidth="820" MinHeight="600"
+        Width="980" Height="860" MinWidth="880" MinHeight="600"
         WindowStartupLocation="CenterScreen"
         ExtendClientAreaToDecorationsHint="True"
         ExtendClientAreaChromeHints="PreferSystemChrome"
@@ -18,13 +18,16 @@
       <DockPanel Margin="14,0,14,16">
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="12" Margin="8,22,0,28"
                     Background="Transparent" PointerPressed="OnDragAreaPressed">
-          <Image Source="avares://Eventide/Assets/logo-accent.png" Width="38" Height="38" />
+          <!-- Logo shape (PNG alpha) coloured per theme: white (Dark), dark (Light), accent (Eventide) -->
+          <Border Width="38" Height="38" Background="{DynamicResource BrushLogo}" OpacityMask="{DynamicResource BrushLogoMask}" />
           <StackPanel VerticalAlignment="Center" Spacing="1">
             <TextBlock Text="Eventide" FontSize="19" FontWeight="SemiBold" TextWrapping="NoWrap" />
           </StackPanel>
         </StackPanel>
 
-        <TextBlock DockPanel.Dock="Bottom" Classes="muted small" Margin="10,0" Text="{Binding VersionText}" />
+        <Border DockPanel.Dock="Bottom" Classes="pill" HorizontalAlignment="Left" Margin="8,0">
+          <TextBlock Text="{Binding VersionText}" />
+        </Border>
 
         <StackPanel Spacing="4">
           <RadioButton Classes="nav" GroupName="nav" IsChecked="{Binding IsStatusPage, Mode=TwoWay}">
@@ -43,6 +46,18 @@
             <StackPanel Orientation="Horizontal" Spacing="12">
               <PathIcon Data="{StaticResource IconSchedule}" />
               <TextBlock Text="{Binding [NavSchedule], Source={x:Static ui:Tr.I}}" VerticalAlignment="Center" />
+            </StackPanel>
+          </RadioButton>
+          <RadioButton Classes="nav" GroupName="nav" IsChecked="{Binding IsAutomationPage, Mode=TwoWay}">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <PathIcon Data="{StaticResource IconAuto}" />
+              <TextBlock Text="{Binding [NavAutomation], Source={x:Static ui:Tr.I}}" VerticalAlignment="Center" />
+            </StackPanel>
+          </RadioButton>
+          <RadioButton Classes="nav" GroupName="nav" IsChecked="{Binding IsDisplaysPage, Mode=TwoWay}">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <PathIcon Data="{StaticResource IconMonitors}" />
+              <TextBlock Text="{Binding [NavDisplays], Source={x:Static ui:Tr.I}}" VerticalAlignment="Center" />
             </StackPanel>
           </RadioButton>
           <RadioButton Classes="nav" GroupName="nav" IsChecked="{Binding IsGeneralPage, Mode=TwoWay}">
@@ -68,10 +83,7 @@
       <!-- Title bar area (caption buttons are drawn by Windows on the right) -->
       <Border Grid.Row="0" Background="Transparent" PointerPressed="OnDragAreaPressed" />
 
-      <StackPanel Grid.Row="1" Margin="36,4,36,18" Spacing="4">
-        <TextBlock Classes="h1" Text="{Binding PageTitle}" />
-        <TextBlock Classes="muted" Text="{Binding PageSubtitle}" />
-      </StackPanel>
+      <TextBlock Grid.Row="1" Classes="h1" Margin="36,4,36,20" Text="{Binding PageTitle}" />
 
       <ScrollViewer x:Name="PageScroll" Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
         <Panel Margin="36,0,36,28">
@@ -93,24 +105,21 @@
             </Border>
 
             <Border Classes="hero">
-              <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*">
-                <!-- Current screen tint -->
-                <Border Width="72" Height="72" CornerRadius="36" BorderThickness="3"
+              <!-- Tint circle, state and on / off button on one centre line -->
+              <Grid ColumnDefinitions="Auto,*,Auto">
+                <Border Width="92" Height="92" CornerRadius="46" BorderThickness="3" VerticalAlignment="Center"
                         BorderBrush="{DynamicResource BrushBorder}" Background="{Binding CurrentBrush}" />
-                <StackPanel Grid.Column="1" Margin="22,0,0,0" VerticalAlignment="Center" Spacing="6">
+                <StackPanel Grid.Column="1" Margin="24,0,16,0" VerticalAlignment="Center" Spacing="6">
                   <TextBlock Classes="hero" Text="{Binding StatusHeadline}" />
                   <TextBlock Classes="muted" Text="{Binding StatusDetail}" />
                 </StackPanel>
-                <!-- On / off: one button for both, right-aligned in the card -->
-                <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal"
-                            HorizontalAlignment="Right" Margin="0,22,0,0">
-                  <Button Classes="primary action" Command="{Binding ToggleFilterCommand}" IsEnabled="{Binding TrayRunning}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                      <PathIcon Data="{StaticResource IconPower}" />
-                      <TextBlock Text="{Binding ToggleText}" />
-                    </StackPanel>
-                  </Button>
-                </StackPanel>
+                <Button Grid.Column="2" Classes="primary action" VerticalAlignment="Center"
+                        Command="{Binding ToggleFilterCommand}" IsEnabled="{Binding TrayRunning}">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <PathIcon Data="{StaticResource IconPower}" />
+                    <TextBlock Text="{Binding ToggleText}" />
+                  </StackPanel>
+                </Button>
               </Grid>
             </Border>
 
@@ -139,33 +148,34 @@
                 </Grid>
 
                 <StackPanel Spacing="14" IsVisible="{Binding !IsPaused}">
-                  <WrapPanel Margin="0,0,-8,-8">
-                    <RadioButton Classes="chip" GroupName="pause" Margin="0,0,8,8" IsChecked="{Binding IsPause15, Mode=TwoWay}">
+                  <!-- Chips fill the row and end flush with the Pause button -->
+                  <ui:FillRowPanel Spacing="8">
+                    <RadioButton Classes="chip" GroupName="pause" IsChecked="{Binding IsPause15, Mode=TwoWay}">
                       <TextBlock Text="{Binding Pause15Text}" />
                     </RadioButton>
-                    <RadioButton Classes="chip" GroupName="pause" Margin="0,0,8,8" IsChecked="{Binding IsPause30, Mode=TwoWay}">
+                    <RadioButton Classes="chip" GroupName="pause" IsChecked="{Binding IsPause30, Mode=TwoWay}">
                       <TextBlock Text="{Binding Pause30Text}" />
                     </RadioButton>
-                    <RadioButton Classes="chip" GroupName="pause" Margin="0,0,8,8" IsChecked="{Binding IsPause60, Mode=TwoWay}">
+                    <RadioButton Classes="chip" GroupName="pause" IsChecked="{Binding IsPause60, Mode=TwoWay}">
                       <TextBlock Text="{Binding Pause60Text}" />
                     </RadioButton>
-                    <RadioButton Classes="chip" GroupName="pause" Margin="0,0,8,8" IsChecked="{Binding IsPause120, Mode=TwoWay}">
+                    <RadioButton Classes="chip" GroupName="pause" IsChecked="{Binding IsPause120, Mode=TwoWay}">
                       <TextBlock Text="{Binding Pause120Text}" />
                     </RadioButton>
-                    <RadioButton Classes="chip" GroupName="pause" Margin="0,0,8,8" IsChecked="{Binding IsPause240, Mode=TwoWay}">
+                    <RadioButton Classes="chip" GroupName="pause" IsChecked="{Binding IsPause240, Mode=TwoWay}">
                       <TextBlock Text="{Binding Pause240Text}" />
                     </RadioButton>
-                    <RadioButton Classes="chip" GroupName="pause" Margin="0,0,8,8" IsChecked="{Binding IsPauseMorning, Mode=TwoWay}">
+                    <RadioButton Classes="chip" GroupName="pause" IsChecked="{Binding IsPauseMorning, Mode=TwoWay}">
                       <TextBlock Text="{Binding [PauseMorning], Source={x:Static ui:Tr.I}}" />
                     </RadioButton>
-                    <RadioButton Classes="chip" GroupName="pause" Margin="0,0,8,8" IsChecked="{Binding IsPauseCustom, Mode=TwoWay}">
+                    <RadioButton Classes="chip" GroupName="pause" IsChecked="{Binding IsPauseCustom, Mode=TwoWay}">
                       <TextBlock Text="{Binding [PauseCustom], Source={x:Static ui:Tr.I}}" />
                     </RadioButton>
-                  </WrapPanel>
-                  <Grid ColumnDefinitions="Auto,10,Auto,*,Auto">
-                    <NumericUpDown Width="140" Minimum="1" Maximum="1440" Increment="5" FormatString="0"
+                  </ui:FillRowPanel>
+                  <Grid ColumnDefinitions="Auto,*,Auto,*,Auto">
+                    <NumericUpDown Classes="fixed" Minimum="1" Maximum="1440" Increment="5" FormatString="0"
                                    Value="{Binding CustomPauseAmount, Mode=TwoWay}" />
-                    <ComboBox Grid.Column="2" MinWidth="150" SelectedIndex="{Binding CustomPauseUnitIndex, Mode=TwoWay}">
+                    <ComboBox Grid.Column="2" HorizontalAlignment="Center" SelectedIndex="{Binding CustomPauseUnitIndex, Mode=TwoWay}">
                       <ComboBoxItem Content="{Binding [UnitMinutes], Source={x:Static ui:Tr.I}}" />
                       <ComboBoxItem Content="{Binding [UnitHours], Source={x:Static ui:Tr.I}}" />
                     </ComboBox>
@@ -176,7 +186,7 @@
                       </StackPanel>
                     </Button>
                   </Grid>
-                  <Grid ColumnDefinitions="Auto,*">
+                  <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding ShowHints}">
                     <PathIcon Classes="info" Data="{StaticResource IconInfoCircle}" />
                     <TextBlock Grid.Column="1" Classes="muted small" Text="{Binding PauseHintText}" />
                   </Grid>
@@ -284,39 +294,73 @@
               </UniformGrid>
             </StackPanel>
 
-            <!-- Location (automatic mode) -->
+            <!-- Location (automatic mode): offline city search by default, coordinates by hand as alternative -->
             <Border Classes="card" IsVisible="{Binding ShowLocation}">
               <StackPanel Spacing="12">
-                <TextBlock Classes="section" Margin="0" Text="{Binding [SecLocation], Source={x:Static ui:Tr.I}}" />
-                <Grid ColumnDefinitions="*,16,*" RowDefinitions="Auto,Auto">
-                  <TextBlock Classes="muted small" Margin="0,0,0,6" Text="{Binding [Latitude], Source={x:Static ui:Tr.I}}" />
-                  <TextBlock Grid.Column="2" Classes="muted small" Margin="0,0,0,6" Text="{Binding [Longitude], Source={x:Static ui:Tr.I}}" />
-                  <TextBox Grid.Row="1" Watermark="53.08" Text="{Binding LatitudeText, Mode=TwoWay}" />
-                  <TextBox Grid.Row="1" Grid.Column="2" Watermark="8.80" Text="{Binding LongitudeText, Mode=TwoWay}" />
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Classes="section" Margin="0" VerticalAlignment="Center" Text="{Binding [SecLocation], Source={x:Static ui:Tr.I}}" />
+                  <Border Grid.Column="1" Classes="pill" IsVisible="{Binding HasLocationName}">
+                    <TextBlock Text="{Binding LocationName}" />
+                  </Border>
                 </Grid>
-                <Grid ColumnDefinitions="Auto,*">
-                  <PathIcon Classes="info" Data="{StaticResource IconInfoCircle}" />
-                  <TextBlock Grid.Column="1" Classes="muted small" Text="{Binding [LocationHint], Source={x:Static ui:Tr.I}}" />
-                </Grid>
-                <Grid ColumnDefinitions="Auto,*">
-                  <Button Command="{Binding UseWindowsLocationCommand}" IsEnabled="{Binding !LocationBusy}">
+                <TextBox Watermark="{Binding [CitySearchHint], Source={x:Static ui:Tr.I}}" Text="{Binding CitySearchText, Mode=TwoWay}">
+                  <TextBox.InnerLeftContent>
+                    <PathIcon Data="{StaticResource IconCity}" Margin="10,0,0,0" Foreground="{DynamicResource BrushAccent}" />
+                  </TextBox.InnerLeftContent>
+                </TextBox>
+                <Border Classes="results" IsVisible="{Binding HasCityResults}">
+                  <ItemsControl ItemsSource="{Binding CityResults}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="ui:CityItem">
+                        <Button Classes="result" Command="{Binding $parent[Window].DataContext.SelectCityCommand}" CommandParameter="{Binding}">
+                          <Grid ColumnDefinitions="Auto,*,Auto">
+                            <PathIcon Data="{StaticResource IconMapMarker}" Foreground="{DynamicResource BrushAccent}" Margin="0,0,10,0" />
+                            <TextBlock Grid.Column="1" FontWeight="SemiBold" VerticalAlignment="Center" Text="{Binding Title}" />
+                            <TextBlock Grid.Column="2" Classes="muted small" VerticalAlignment="Center" Text="{Binding Detail}" />
+                          </Grid>
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </Border>
+                <!-- Coordinates left, status pill in between, Windows location right-aligned -->
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <Button Classes="wide" Command="{Binding ToggleManualCoordinatesCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <PathIcon Data="{StaticResource IconTune}" />
+                      <TextBlock Text="{Binding [BtnManualCoordinates], Source={x:Static ui:Tr.I}}" />
+                    </StackPanel>
+                  </Button>
+                  <!-- Status pill: green = location set, red = failed / denied / invalid, grey = requesting -->
+                  <Border Grid.Column="1" Classes="pill neutral" Classes.ok="{Binding LocationOk}" Classes.danger="{Binding LocationError}"
+                          Margin="14,0" HorizontalAlignment="Left" IsVisible="{Binding HasLocationMessage}">
+                    <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding LocationMessage}" />
+                  </Border>
+                  <Button Grid.Column="2" Classes="wide" Padding="16,8" Command="{Binding UseWindowsLocationCommand}" IsEnabled="{Binding !LocationBusy}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                       <PathIcon Data="{StaticResource IconGps}" />
                       <TextBlock Text="{Binding [BtnWindowsLocation], Source={x:Static ui:Tr.I}}" />
                     </StackPanel>
                   </Button>
-                  <!-- Status pill: green = location set, red = failed / denied / invalid, grey = requesting -->
-                  <Border Grid.Column="1" Classes="pill neutral" Classes.ok="{Binding LocationOk}" Classes.danger="{Binding LocationError}"
-                          Margin="14,0,0,0" HorizontalAlignment="Left" IsVisible="{Binding HasLocationMessage}">
-                    <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding LocationMessage}" />
-                  </Border>
                 </Grid>
-                <Grid ColumnDefinitions="Auto,*">
+                <StackPanel Spacing="10" IsVisible="{Binding ShowManualCoordinates}">
+                  <Grid ColumnDefinitions="*,16,*" RowDefinitions="Auto,Auto">
+                    <TextBlock Classes="muted small" Margin="0,0,0,6" Text="{Binding [Latitude], Source={x:Static ui:Tr.I}}" />
+                    <TextBlock Grid.Column="2" Classes="muted small" Margin="0,0,0,6" Text="{Binding [Longitude], Source={x:Static ui:Tr.I}}" />
+                    <TextBox Grid.Row="1" Watermark="53.08" Text="{Binding LatitudeText, Mode=TwoWay}" />
+                    <TextBox Grid.Row="1" Grid.Column="2" Watermark="8.80" Text="{Binding LongitudeText, Mode=TwoWay}" />
+                  </Grid>
+                  <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding ShowHints}">
+                  <PathIcon Classes="info" Data="{StaticResource IconInfoCircle}" />
+                  <TextBlock Grid.Column="1" Classes="muted small" Text="{Binding [LocationHint], Source={x:Static ui:Tr.I}}" />
+                </Grid>
+                </StackPanel>
+                <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding ShowHints}">
                   <PathIcon Classes="info" Data="{StaticResource IconInfoCircle}" />
                   <TextBlock Grid.Column="1" Classes="muted small" Text="{Binding [LocationPrivacy], Source={x:Static ui:Tr.I}}" />
                 </Grid>
                 <Border Classes="divider" Margin="0,4" />
-                <StackPanel Orientation="Horizontal" Spacing="10">
+                <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center">
                   <PathIcon Data="{StaticResource IconSunsetDown}" Foreground="{DynamicResource BrushAccent}" />
                   <TextBlock VerticalAlignment="Center" Text="{Binding SunPreview}" />
                 </StackPanel>
@@ -342,14 +386,14 @@
             <Border Classes="card" IsVisible="{Binding ShowTransition}">
               <StackPanel Spacing="10">
                 <Grid ColumnDefinitions="*,Auto">
-                  <TextBlock Classes="section" Margin="0" Text="{Binding [SecTransition], Source={x:Static ui:Tr.I}}" />
-                  <Border Grid.Column="1" Classes="pill">
+                  <TextBlock Classes="section" Margin="0" VerticalAlignment="Center" Text="{Binding [SecTransition], Source={x:Static ui:Tr.I}}" />
+                  <Border Grid.Column="1" Classes="pill fixed">
                     <TextBlock Text="{Binding TransitionText}" />
                   </Border>
                 </Grid>
                 <Slider Minimum="0" Maximum="120" TickFrequency="5" IsSnapToTickEnabled="True"
                         Value="{Binding TransitionMinutes, Mode=TwoWay}" />
-                <Grid ColumnDefinitions="Auto,*">
+                <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding ShowHints}">
                   <PathIcon Classes="info" Data="{StaticResource IconInfoCircle}" />
                   <TextBlock Grid.Column="1" Classes="muted small" Text="{Binding [TransitionHint], Source={x:Static ui:Tr.I}}" />
                 </Grid>
@@ -414,7 +458,7 @@
                 <StackPanel Grid.Column="1" Margin="22,0,0,0" Spacing="10">
                   <Grid ColumnDefinitions="*,Auto">
                     <TextBlock Classes="section" Margin="0" VerticalAlignment="Center" Text="{Binding [SecCustom], Source={x:Static ui:Tr.I}}" />
-                    <Border Grid.Column="1" Classes="pill">
+                    <Border Grid.Column="1" Classes="pill fixed">
                       <TextBlock Text="{Binding NightKelvinText}" />
                     </Border>
                   </Grid>
@@ -425,13 +469,228 @@
                     <TextBlock Classes="muted small" Text="1900 K" />
                     <TextBlock Grid.Column="1" Classes="muted small" HorizontalAlignment="Right" Text="6500 K" />
                   </Grid>
-                  <Grid ColumnDefinitions="Auto,*">
+                  <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding ShowHints}">
                     <PathIcon Classes="info" Data="{StaticResource IconInfoCircle}" />
                     <TextBlock Grid.Column="1" Classes="muted small" Text="{Binding [PreviewHint], Source={x:Static ui:Tr.I}}" />
                   </Grid>
                   <TextBlock Classes="small" Foreground="{DynamicResource BrushWarning}" IsVisible="{Binding ShowLimitHint}" Text="{Binding LimitHint}" />
                 </StackPanel>
               </Grid>
+            </Border>
+
+            <!-- Day filter: optional tint by day (eye comfort), part of Save / Discard -->
+            <Border Classes="card">
+              <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <PathIcon Data="{StaticResource IconDay}" Width="22" Height="22" Foreground="{DynamicResource BrushAccent}" Margin="0,0,16,0" />
+                  <TextBlock Grid.Column="1" Classes="h2" VerticalAlignment="Center" Text="{Binding [DayTitle], Source={x:Static ui:Tr.I}}" />
+                  <ToggleSwitch Grid.Column="2" VerticalAlignment="Center" IsChecked="{Binding DayFilter, Mode=TwoWay}" />
+                </Grid>
+                <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding DayFilter}">
+                  <Border Classes="swatch" Width="64" Height="64" Background="{Binding DayPreviewBrush}" VerticalAlignment="Top" />
+                  <StackPanel Grid.Column="1" Margin="22,0,0,0" Spacing="10">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Classes="section" Margin="0" VerticalAlignment="Center" Text="{Binding [DayValue], Source={x:Static ui:Tr.I}}" />
+                      <Border Grid.Column="1" Classes="pill fixed">
+                        <TextBlock Text="{Binding DayKelvinText}" />
+                      </Border>
+                    </Grid>
+                    <Slider Minimum="4500" Maximum="6500" TickFrequency="100" IsSnapToTickEnabled="True"
+                            Value="{Binding DayFilterKelvin, Mode=TwoWay}" />
+                    <Grid ColumnDefinitions="*,*" Margin="10,0">
+                      <TextBlock Classes="muted small" Text="4500 K" />
+                      <TextBlock Grid.Column="1" Classes="muted small" HorizontalAlignment="Right" Text="6500 K" />
+                    </Grid>
+                  </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding ShowHints}">
+                  <PathIcon Classes="info" Data="{StaticResource IconInfoCircle}" />
+                  <TextBlock Grid.Column="1" Classes="muted small" Text="{Binding [DayHint], Source={x:Static ui:Tr.I}}" />
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <!-- Red light mode (part of Save / Discard) -->
+            <Border Classes="card">
+              <Grid ColumnDefinitions="Auto,*,Auto">
+                <PathIcon Data="{StaticResource IconTelescope}" Width="22" Height="22" Foreground="{DynamicResource BrushAccent}" Margin="0,0,16,0" />
+                <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                  <TextBlock Classes="h2" Text="{Binding [RedTitle], Source={x:Static ui:Tr.I}}" />
+                  <TextBlock Classes="muted small" Text="{Binding [RedDesc], Source={x:Static ui:Tr.I}}" />
+                </StackPanel>
+                <ToggleSwitch Grid.Column="2" VerticalAlignment="Center" IsChecked="{Binding RedMode, Mode=TwoWay}" />
+              </Grid>
+            </Border>
+
+            <!-- Own profiles (saved immediately) -->
+            <Border Classes="card">
+              <StackPanel Spacing="12">
+                <TextBlock Classes="section" Margin="0" Text="{Binding [SecProfiles], Source={x:Static ui:Tr.I}}" />
+                <WrapPanel Margin="0,0,-8,-8" IsVisible="{Binding HasProfiles}">
+                  <ItemsControl ItemsSource="{Binding Profiles}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <WrapPanel />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="ui:ProfileItem">
+                        <Border Classes="profile" Classes.active="{Binding IsActive}" Margin="0,0,8,8">
+                          <StackPanel Orientation="Horizontal" Spacing="2">
+                            <Button Classes="profileApply" Command="{Binding $parent[Window].DataContext.ApplyProfileCommand}" CommandParameter="{Binding}"
+                                    ToolTip.Tip="{Binding [ProfileApplyTip], Source={x:Static ui:Tr.I}}">
+                              <StackPanel Orientation="Horizontal" Spacing="8">
+                                <PathIcon Data="{StaticResource IconTune}" />
+                                <TextBlock FontWeight="SemiBold" Text="{Binding Name}" />
+                                <TextBlock Classes="muted small" VerticalAlignment="Center" Text="{Binding Detail}" />
+                              </StackPanel>
+                            </Button>
+                            <Button Classes="icon small" Command="{Binding $parent[Window].DataContext.DeleteProfileCommand}" CommandParameter="{Binding}"
+                                    ToolTip.Tip="{Binding [ProfileDeleteTip], Source={x:Static ui:Tr.I}}">
+                              <PathIcon Data="{StaticResource IconClose}" />
+                            </Button>
+                          </StackPanel>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </WrapPanel>
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBox Watermark="{Binding [ProfileNameHint], Source={x:Static ui:Tr.I}}" Text="{Binding NewProfileName, Mode=TwoWay}" MaxLength="40" />
+                  <Button Grid.Column="1" Classes="primary wide" Margin="10,0,0,0" Command="{Binding SaveProfileCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <PathIcon Data="{StaticResource IconSave}" />
+                      <TextBlock Text="{Binding [BtnSaveProfile], Source={x:Static ui:Tr.I}}" />
+                    </StackPanel>
+                  </Button>
+                </Grid>
+                <TextBlock Classes="small accent" IsVisible="{Binding ProfileMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="{Binding ProfileMessage}" />
+                <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding ShowHints}">
+                  <PathIcon Classes="info" Data="{StaticResource IconInfoCircle}" />
+                  <TextBlock Grid.Column="1" Classes="muted small" Text="{Binding [ProfileHint], Source={x:Static ui:Tr.I}}" />
+                </Grid>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <!-- ======================================================== Automation -->
+          <StackPanel x:Name="PageAutomation" Classes="page" Spacing="16" IsVisible="{Binding IsAutomationPage}">
+            <Border Classes="card">
+              <StackPanel Spacing="12">
+                <TextBlock Classes="section" Margin="0" Text="{Binding [SecAutoPause], Source={x:Static ui:Tr.I}}" />
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <PathIcon Data="{StaticResource IconMonitor}" Width="22" Height="22" Foreground="{DynamicResource BrushAccent}" Margin="0,0,16,0" />
+                  <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                    <TextBlock Classes="h2" Text="{Binding [AutoFullscreenTitle], Source={x:Static ui:Tr.I}}" />
+                  </StackPanel>
+                  <ToggleSwitch Grid.Column="2" VerticalAlignment="Center" IsChecked="{Binding AutoPauseFullscreen, Mode=TwoWay}" />
+                </Grid>
+                <Border Classes="divider" Margin="0,2" />
+                <TextBlock Classes="h2" Text="{Binding [AutoAppsTitle], Source={x:Static ui:Tr.I}}" />
+                <ItemsControl ItemsSource="{Binding AutoPauseApps}" IsVisible="{Binding HasAutoPauseApps}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                      <Border Classes="listrow">
+                        <Grid ColumnDefinitions="Auto,*,Auto">
+                          <PathIcon Data="{StaticResource IconApp}" Foreground="{DynamicResource BrushAccent}" Margin="0,0,10,0" />
+                          <TextBlock Grid.Column="1" Classes="mono" VerticalAlignment="Center" Text="{Binding}" />
+                          <Button Grid.Column="2" Classes="icon small" Command="{Binding $parent[Window].DataContext.RemoveAppCommand}" CommandParameter="{Binding}"
+                                  ToolTip.Tip="{Binding [AppRemoveTip], Source={x:Static ui:Tr.I}}">
+                            <PathIcon Data="{StaticResource IconClose}" />
+                          </Button>
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                  <TextBox Watermark="{Binding [AppNameHint], Source={x:Static ui:Tr.I}}" Text="{Binding NewAppName, Mode=TwoWay}" />
+                  <Button Grid.Column="1" Classes="wide" Margin="10,0,0,0" Command="{Binding BrowseAppCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <PathIcon Data="{StaticResource IconFolderOpen}" />
+                      <TextBlock Text="{Binding [BtnBrowse], Source={x:Static ui:Tr.I}}" />
+                    </StackPanel>
+                  </Button>
+                  <Button Grid.Column="2" Classes="primary wide" Margin="10,0,0,0" Command="{Binding AddAppCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <PathIcon Data="{StaticResource IconPlus}" />
+                      <TextBlock Text="{Binding [BtnAdd], Source={x:Static ui:Tr.I}}" />
+                    </StackPanel>
+                  </Button>
+                </Grid>
+                <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding ShowHints}">
+                  <PathIcon Classes="info" Data="{StaticResource IconInfoCircle}" />
+                  <TextBlock Grid.Column="1" Classes="muted small" Text="{Binding [AutoPauseHint], Source={x:Static ui:Tr.I}}" />
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <Border Classes="card">
+              <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <PathIcon Data="{StaticResource IconKeyboard}" Width="22" Height="22" Foreground="{DynamicResource BrushAccent}" Margin="0,0,16,0" />
+                  <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                    <TextBlock Classes="h2" Text="{Binding [HotkeysTitle], Source={x:Static ui:Tr.I}}" />
+                  </StackPanel>
+                  <ToggleSwitch Grid.Column="2" VerticalAlignment="Center" IsChecked="{Binding HotkeysEnabled, Mode=TwoWay}" />
+                </Grid>
+                <!-- Key pills share the width of the widest one (shared size group); action right-aligned -->
+                <ItemsControl ItemsSource="{Binding Hotkeys}" IsEnabled="{Binding HotkeysEnabled}" Grid.IsSharedSizeScope="True">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="ui:HotkeyItem">
+                      <Grid Margin="0,3">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="Auto" SharedSizeGroup="HotkeyKeys" />
+                          <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Classes="kbd" HorizontalAlignment="Stretch">
+                          <TextBlock Text="{Binding Keys}" HorizontalAlignment="Center" />
+                        </Border>
+                        <TextBlock Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" TextAlignment="Right"
+                                   Margin="16,0,0,0" Text="{Binding Label}" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Border Classes="pill danger" HorizontalAlignment="Left" IsVisible="{Binding HasHotkeyConflicts}">
+                  <TextBlock Text="{Binding HotkeyConflictText}" />
+                </Border>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <!-- ======================================================== Displays -->
+          <StackPanel x:Name="PageDisplays" Classes="page" Spacing="16" IsVisible="{Binding IsDisplaysPage}">
+            <Border Classes="card">
+              <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Classes="section" Margin="0" VerticalAlignment="Center" Text="{Binding [SecDisplays], Source={x:Static ui:Tr.I}}" />
+                  <Button Grid.Column="1" Classes="wide" Command="{Binding RefreshMonitorsCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <PathIcon Data="{StaticResource IconRefresh}" />
+                      <TextBlock Text="{Binding [BtnRefresh], Source={x:Static ui:Tr.I}}" />
+                    </StackPanel>
+                  </Button>
+                </Grid>
+                <ItemsControl ItemsSource="{Binding Monitors}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="ui:MonitorItem">
+                      <Border Classes="listrow">
+                        <Grid ColumnDefinitions="Auto,*,Auto">
+                          <PathIcon Data="{StaticResource IconMonitor}" Width="20" Height="20" Foreground="{DynamicResource BrushAccent}" Margin="0,0,12,0" />
+                          <TextBlock Grid.Column="1" FontWeight="SemiBold" VerticalAlignment="Center" Text="{Binding Name}" />
+                          <ComboBox Grid.Column="2" ItemsSource="{Binding ChoiceLabels}"
+                                    SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding ShowHints}">
+                  <PathIcon Classes="info" Data="{StaticResource IconInfoCircle}" />
+                  <TextBlock Grid.Column="1" Classes="muted small" Text="{Binding [DisplaysHint], Source={x:Static ui:Tr.I}}" />
+                </Grid>
+              </StackPanel>
             </Border>
           </StackPanel>
 
@@ -442,7 +701,6 @@
                 <PathIcon Data="{StaticResource IconRocket}" Width="22" Height="22" Foreground="{DynamicResource BrushAccent}" Margin="0,0,16,0" />
                 <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
                   <TextBlock Classes="h2" Text="{Binding [AutostartTitle], Source={x:Static ui:Tr.I}}" />
-                  <TextBlock Classes="muted small" Text="{Binding [AutostartDesc], Source={x:Static ui:Tr.I}}" />
                 </StackPanel>
                 <ToggleSwitch Grid.Column="2" VerticalAlignment="Center" IsChecked="{Binding Autostart, Mode=TwoWay}" />
               </Grid>
@@ -468,17 +726,106 @@
               </Grid>
             </Border>
 
+            <!-- Design: theme (dropdown) and transparency effects (Mica, Windows 11) -->
+            <Border Classes="card">
+              <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <PathIcon Data="{StaticResource IconPalette}" Width="22" Height="22" Foreground="{DynamicResource BrushAccent}" Margin="0,0,16,0" />
+                  <TextBlock Grid.Column="1" Classes="h2" VerticalAlignment="Center" Text="{Binding [SecDesign], Source={x:Static ui:Tr.I}}" />
+                  <ComboBox Grid.Column="2" ItemsSource="{Binding Themes}" SelectedIndex="{Binding ThemeIndex, Mode=TwoWay}">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="ui:ThemeOption">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                          <!-- Small preview: background with a surface / accent dot -->
+                          <Border Width="22" Height="14" CornerRadius="3" Background="{Binding Background}"
+                                  BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" VerticalAlignment="Center">
+                            <Ellipse Width="6" Height="6" Fill="{Binding Surface}" HorizontalAlignment="Right" Margin="0,0,3,0" />
+                          </Border>
+                          <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextWrapping="NoWrap" />
+                        </StackPanel>
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                </Grid>
+                <Border Classes="divider" Margin="0,2" />
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <PathIcon Data="{StaticResource IconBlur}" Width="22" Height="22" Foreground="{DynamicResource BrushAccent}" Margin="0,0,16,0" />
+                  <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                    <TextBlock Classes="h2" Text="{Binding [TransTitle], Source={x:Static ui:Tr.I}}" />
+                    <TextBlock Classes="muted small" Text="{Binding TransparencyDesc}" IsVisible="{Binding TransparencyLocked}" />
+                  </StackPanel>
+                  <ToggleSwitch Grid.Column="2" VerticalAlignment="Center" IsEnabled="{Binding !TransparencyLocked}"
+                                IsChecked="{Binding Transparency, Mode=TwoWay}" />
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <!-- Accent colour: Windows accent or an own colour (swatches + hex) -->
+            <Border Classes="card">
+              <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <PathIcon Data="{StaticResource IconColorDrop}" Width="22" Height="22" Foreground="{DynamicResource BrushAccent}" Margin="0,0,16,0" />
+                  <TextBlock Grid.Column="1" Classes="h2" VerticalAlignment="Center" Text="{Binding [SecAccent], Source={x:Static ui:Tr.I}}" />
+                  <Border Grid.Column="2" Classes="pill fixed">
+                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                      <Ellipse Width="10" Height="10" Fill="{Binding AccentInUseBrush}" VerticalAlignment="Center" />
+                      <TextBlock Classes="mono" Foreground="{DynamicResource BrushAccent}" FontSize="12" FontWeight="SemiBold"
+                                 VerticalAlignment="Center" Text="{Binding AccentInUse}" />
+                    </StackPanel>
+                  </Border>
+                </Grid>
+                <Border Classes="divider" Margin="0,2" />
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Spacing="3" VerticalAlignment="Center">
+                    <TextBlock Classes="h2" Text="{Binding [AccentWindowsTitle], Source={x:Static ui:Tr.I}}" />
+                  </StackPanel>
+                  <ToggleSwitch Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding UseWindowsAccent, Mode=TwoWay}" />
+                </Grid>
+                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding !UseWindowsAccent}">
+                  <ItemsControl ItemsSource="{Binding AccentSwatches}" VerticalAlignment="Center">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <WrapPanel />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="ui:AccentSwatch">
+                        <Button Classes="swatchBtn" Classes.selected="{Binding IsSelected}" Margin="0,0,6,0"
+                                ToolTip.Tip="{Binding Hex}"
+                                Command="{Binding $parent[Window].DataContext.SelectAccentCommand}" CommandParameter="{Binding}">
+                          <Ellipse Fill="{Binding Brush}" />
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <TextBox Grid.Column="1" Width="170" Classes="mono" MaxLength="7" Watermark="#RRGGBB"
+                           Text="{Binding AccentText, Mode=TwoWay}" VerticalAlignment="Center" />
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <!-- Hints: info texts with the round i; warnings always stay -->
+            <Border Classes="card">
+              <Grid ColumnDefinitions="Auto,*,Auto">
+                <PathIcon Data="{StaticResource IconInfoCircle}" Width="22" Height="22" Foreground="{DynamicResource BrushAccent}" Margin="0,0,16,0" />
+                <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                  <TextBlock Classes="h2" Text="{Binding [HintsTitle], Source={x:Static ui:Tr.I}}" />
+                </StackPanel>
+                <ToggleSwitch Grid.Column="2" VerticalAlignment="Center" IsChecked="{Binding ShowHints, Mode=TwoWay}" />
+              </Grid>
+            </Border>
+
             <Border Classes="card">
               <Grid ColumnDefinitions="Auto,*">
                 <PathIcon Data="{StaticResource IconShieldKey}" Width="22" Height="22" Foreground="{DynamicResource BrushAccent}" Margin="0,0,16,0" VerticalAlignment="Top" />
                 <StackPanel Grid.Column="1" Spacing="10">
                   <Grid ColumnDefinitions="*,Auto">
                     <TextBlock Classes="h2" VerticalAlignment="Center" Text="{Binding [SecGamma], Source={x:Static ui:Tr.I}}" />
-                    <Border Grid.Column="1" Classes="pill" Classes.neutral="{Binding !GammaExtended}">
+                    <Border Grid.Column="1" Classes="pill fixed" Classes.neutral="{Binding !GammaExtended}">
                       <TextBlock Text="{Binding GammaStateText}" />
                     </Border>
                   </Grid>
-                  <Grid ColumnDefinitions="Auto,*">
+                  <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding ShowHints}">
                     <PathIcon Classes="info" Data="{StaticResource IconInfoCircle}" />
                     <TextBlock Grid.Column="1" Classes="muted small" Text="{Binding [GammaDesc], Source={x:Static ui:Tr.I}}" />
                   </Grid>
@@ -527,13 +874,95 @@
                 </Button>
               </Grid>
             </Border>
+
+            <!-- Update check (opt-in, GitHub releases) -->
+            <Border Classes="card">
+              <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <PathIcon Data="{StaticResource IconUpdate}" Width="22" Height="22" Foreground="{DynamicResource BrushAccent}" Margin="0,0,16,0" />
+                  <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                    <TextBlock Classes="h2" Text="{Binding [UpdTitle], Source={x:Static ui:Tr.I}}" />
+                  </StackPanel>
+                  <ToggleSwitch Grid.Column="2" VerticalAlignment="Center" IsChecked="{Binding UpdateCheckEnabled, Mode=TwoWay}" />
+                </Grid>
+                <Grid ColumnDefinitions="*,Auto">
+                  <Border Classes="pill neutral" Classes.ok="{Binding UpdateState, Converter={x:Static ui:PillConverters.IsOk}}"
+                          Classes.danger="{Binding UpdateState, Converter={x:Static ui:PillConverters.IsError}}"
+                          HorizontalAlignment="Left" VerticalAlignment="Center"
+                          IsVisible="{Binding UpdateStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <TextBlock Text="{Binding UpdateStatusText}" />
+                  </Border>
+                  <StackPanel Grid.Column="1" Spacing="8">
+                    <Button Classes="primary wide" Command="{Binding OpenReleaseCommand}" IsVisible="{Binding UpdateAvailable}">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <PathIcon Data="{StaticResource IconDownload}" />
+                        <TextBlock Text="{Binding [BtnOpenRelease], Source={x:Static ui:Tr.I}}" />
+                      </StackPanel>
+                    </Button>
+                    <Button Classes="wide" Command="{Binding CheckUpdateCommand}" IsEnabled="{Binding !UpdateBusy}">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <PathIcon Data="{StaticResource IconRefresh}" />
+                        <TextBlock Text="{Binding [BtnCheckNow], Source={x:Static ui:Tr.I}}" />
+                      </StackPanel>
+                    </Button>
+                  </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding ShowHints}">
+                  <PathIcon Classes="info" Data="{StaticResource IconInfoCircle}" />
+                  <TextBlock Grid.Column="1" Classes="muted small" Text="{Binding [UpdPrivacy], Source={x:Static ui:Tr.I}}" />
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <!-- Export / import / reset -->
+            <Border Classes="card">
+              <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="Auto,*">
+                  <PathIcon Data="{StaticResource IconReset}" Width="22" Height="22" Foreground="{DynamicResource BrushAccent}" Margin="0,0,16,0" />
+                  <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                    <TextBlock Classes="h2" Text="{Binding [BackupTitle], Source={x:Static ui:Tr.I}}" />
+                  </StackPanel>
+                </Grid>
+                <!-- Centred: Reset (destructive) left, Import, Export (main action) right; result pill below -->
+                <StackPanel Spacing="12" HorizontalAlignment="Center">
+                  <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center">
+                    <Button Classes="danger wide" Command="{Binding ResetSettingsCommand}">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <PathIcon Data="{StaticResource IconReset}" />
+                        <TextBlock Text="{Binding [BtnReset], Source={x:Static ui:Tr.I}}" />
+                      </StackPanel>
+                    </Button>
+                    <Button Classes="wide" Command="{Binding ImportSettingsCommand}">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <PathIcon Data="{StaticResource IconImport}" />
+                        <TextBlock Text="{Binding [BtnImport], Source={x:Static ui:Tr.I}}" />
+                      </StackPanel>
+                    </Button>
+                    <Button Classes="primary wide" Command="{Binding ExportSettingsCommand}">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <PathIcon Data="{StaticResource IconExport}" />
+                        <TextBlock Text="{Binding [BtnExport], Source={x:Static ui:Tr.I}}" />
+                      </StackPanel>
+                    </Button>
+                  </StackPanel>
+                  <Border Classes="pill neutral" Classes.ok="{Binding BackupState, Converter={x:Static ui:PillConverters.IsOk}}"
+                          Classes.danger="{Binding BackupState, Converter={x:Static ui:PillConverters.IsError}}"
+                          HorizontalAlignment="Center"
+                          IsVisible="{Binding BackupMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding BackupMessage}" />
+                  </Border>
+                </StackPanel>
+              </StackPanel>
+            </Border>
           </StackPanel>
 
           <!-- ======================================================== About -->
           <StackPanel x:Name="PageAbout" Classes="page" Spacing="16" IsVisible="{Binding IsAboutPage}">
             <Border Classes="hero">
               <Grid ColumnDefinitions="Auto,*">
-                <Image Source="avares://Eventide/Assets/app-256.png" Width="96" Height="96" VerticalAlignment="Top" />
+                <!-- Neutral logo: white on dark themes, dark grey on Light -->
+                <Border Width="96" Height="96" VerticalAlignment="Top" Background="{DynamicResource BrushLogoNeutral}"
+                        OpacityMask="{DynamicResource BrushLogoMask}" />
                 <StackPanel Grid.Column="1" Margin="24,0,0,0" Spacing="6">
                   <TextBlock Text="Eventide" FontSize="28" FontWeight="SemiBold" Foreground="{DynamicResource BrushHighlight}" />
                   <TextBlock Classes="accent" FontWeight="SemiBold" Text="{Binding VersionText}" />
@@ -542,26 +971,27 @@
               </Grid>
             </Border>
 
-            <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center">
-              <Button Command="{Binding OpenLicensesCommand}">
+            <!-- Three equal buttons over the full card width -->
+            <UniformGrid Columns="3" Margin="0,0,-10,0">
+              <Button Classes="fill" Margin="0,0,10,0" Command="{Binding OpenLicensesCommand}">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                   <PathIcon Data="{StaticResource IconLicense}" />
                   <TextBlock Text="{Binding [BtnLicenses], Source={x:Static ui:Tr.I}}" />
                 </StackPanel>
               </Button>
-              <Button Command="{Binding OpenWebsiteCommand}">
+              <Button Classes="fill" Margin="0,0,10,0" Command="{Binding OpenWebsiteCommand}">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                   <PathIcon Data="{StaticResource IconWeb}" />
                   <TextBlock Text="{Binding [BtnWebsite], Source={x:Static ui:Tr.I}}" />
                 </StackPanel>
               </Button>
-              <Button Command="{Binding OpenGitHubCommand}">
+              <Button Classes="fill" Margin="0,0,10,0" Command="{Binding OpenGitHubCommand}">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                   <PathIcon Data="{StaticResource IconGithub}" />
                   <TextBlock Text="{Binding [BtnGitHub], Source={x:Static ui:Tr.I}}" />
                 </StackPanel>
               </Button>
-            </StackPanel>
+            </UniformGrid>
 
             <Border Classes="card">
               <StackPanel Spacing="6" HorizontalAlignment="Center">
@@ -578,7 +1008,7 @@
 
       <!-- ============================================================ Footer: Discard left, Save (main action) right -->
       <Border Grid.Row="3" IsVisible="{Binding ShowFooter}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="0,1,0,0"
-              Background="{DynamicResource BrushBgSidebar}" Padding="36,12">
+              Background="{DynamicResource BrushFooter}" Padding="36,12">
         <Grid ColumnDefinitions="*,Auto">
           <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
             <Border Classes="pill neutral" IsVisible="{Binding IsDirty}">
@@ -589,13 +1019,13 @@
             </Border>
           </StackPanel>
           <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
-            <Button Command="{Binding DiscardCommand}" IsEnabled="{Binding IsDirty}">
+            <Button Classes="wide" Command="{Binding DiscardCommand}" IsEnabled="{Binding IsDirty}">
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <PathIcon Data="{StaticResource IconUndo}" />
                 <TextBlock Text="{Binding [BtnDiscard], Source={x:Static ui:Tr.I}}" />
               </StackPanel>
             </Button>
-            <Button Classes="primary" Command="{Binding SaveCommand}" IsEnabled="{Binding IsDirty}">
+            <Button Classes="primary wide" Command="{Binding SaveCommand}" IsEnabled="{Binding IsDirty}">
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <PathIcon Data="{StaticResource IconSave}" />
                 <TextBlock Text="{Binding [BtnSave], Source={x:Static ui:Tr.I}}" />

@@ -2,8 +2,9 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
   <!-- ===================================================== Base -->
+  <!-- Dialogs: always opaque (the main window gets its background – maybe Mica – from ThemeManager) -->
   <Style Selector="Window">
-    <Setter Property="Background" Value="{DynamicResource BrushBgApp}" />
+    <Setter Property="Background" Value="{DynamicResource BrushBgOpaque}" />
     <Setter Property="Foreground" Value="{DynamicResource BrushTextPrimary}" />
   </Style>
   <Style Selector="TextBlock">
@@ -104,6 +105,14 @@
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="TextWrapping" Value="NoWrap" />
   </Style>
+  <!-- Status pill with the control width (gamma range, transition, accent) -->
+  <Style Selector="Border.pill.fixed">
+    <Setter Property="MinWidth" Value="170" />
+    <Setter Property="Padding" Value="10,5" />
+  </Style>
+  <Style Selector="Border.pill.fixed > TextBlock">
+    <Setter Property="HorizontalAlignment" Value="Center" />
+  </Style>
   <Style Selector="Border.pill.neutral">
     <Setter Property="Background" Value="{DynamicResource BrushSurfaceRaised}" />
     <Setter Property="BorderBrush" Value="{DynamicResource BrushBorder}" />
@@ -171,15 +180,21 @@
     <Setter Property="Foreground" Value="{DynamicResource BrushTextDisabled}" />
   </Style>
 
-  <!-- Status page: on/off, pause and resume always the same width -->
+  <!--
+    One control width for the whole app (170 px): buttons, dropdowns, number fields and status pills.
+    Longer texts may grow the control; nothing gets smaller.
+  -->
   <Style Selector="Button.action">
-    <Setter Property="MinWidth" Value="180" />
+    <Setter Property="MinWidth" Value="170" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
   </Style>
-
-  <!-- Same width for stacked / related actions (gamma range, open folder) -->
   <Style Selector="Button.wide">
-    <Setter Property="MinWidth" Value="190" />
+    <Setter Property="MinWidth" Value="170" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+  </Style>
+  <!-- Buttons sharing a row of the card width (About page) -->
+  <Style Selector="Button.fill">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
   </Style>
 
@@ -213,6 +228,104 @@
   <Style Selector="Button.ghost:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource BrushAccentSoft}" />
     <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource BrushAccent}" />
+  </Style>
+
+  <!-- Destructive action (reset): soft red, same build as the red pill -->
+  <Style Selector="Button.danger">
+    <Setter Property="Background" Value="{DynamicResource BrushDangerSoft}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BrushDanger}" />
+    <Setter Property="Foreground" Value="{DynamicResource BrushDanger}" />
+  </Style>
+  <Style Selector="Button.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource BrushDangerHover}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BrushDanger}" />
+    <Setter Property="Foreground" Value="{DynamicResource BrushDanger}" />
+  </Style>
+
+  <!-- Icon-only button (remove a profile / program): round, transparent -->
+  <Style Selector="Button.icon">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="Padding" Value="6" />
+    <Setter Property="Width" Value="30" />
+    <Setter Property="Height" Value="30" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource BrushTextSecondary}" />
+  </Style>
+  <Style Selector="Button.icon:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource BrushDangerSoft}" />
+    <Setter Property="Foreground" Value="{DynamicResource BrushDanger}" />
+  </Style>
+  <Style Selector="Button.icon PathIcon">
+    <Setter Property="Width" Value="14" />
+    <Setter Property="Height" Value="14" />
+  </Style>
+
+  <!-- City search results -->
+  <Style Selector="Border.results">
+    <Setter Property="Background" Value="{DynamicResource BrushSurfaceRaised}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BrushBorder}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Padding" Value="4" />
+  </Style>
+  <Style Selector="Button.result">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Padding" Value="10,7" />
+  </Style>
+  <Style Selector="Button.result:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource BrushAccentSoft}" />
+  </Style>
+
+  <!-- Profile chips -->
+  <Style Selector="Border.profile">
+    <Setter Property="Background" Value="{DynamicResource BrushSurfaceRaised}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BrushBorder}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="Padding" Value="4,2,4,2" />
+  </Style>
+  <Style Selector="Border.profile.active">
+    <Setter Property="Background" Value="{DynamicResource BrushAccentSoft}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BrushAccent}" />
+  </Style>
+  <Style Selector="Button.profileApply">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="Padding" Value="10,5" />
+  </Style>
+  <Style Selector="Button.profileApply:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource BrushSurfaceHover}" />
+  </Style>
+  <Style Selector="Border.profile.active Button.profileApply PathIcon">
+    <Setter Property="Foreground" Value="{DynamicResource BrushAccent}" />
+  </Style>
+
+  <!-- List rows (programs, monitors) and key caps -->
+  <Style Selector="Border.listrow">
+    <Setter Property="Background" Value="{DynamicResource BrushSurfaceRaised}" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="12,6" />
+    <Setter Property="Margin" Value="0,0,0,6" />
+    <Setter Property="MinHeight" Value="42" />
+  </Style>
+  <Style Selector="Border.kbd">
+    <Setter Property="Background" Value="{DynamicResource BrushSurfaceRaised}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BrushBorder}" />
+    <Setter Property="BorderThickness" Value="1,1,1,2" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="8,3" />
+  </Style>
+  <Style Selector="Border.kbd > TextBlock">
+    <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
+    <Setter Property="FontSize" Value="12" />
     <Setter Property="Foreground" Value="{DynamicResource BrushAccent}" />
   </Style>
 
@@ -311,7 +424,7 @@
       <ControlTemplate>
         <Border Name="bg" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                 BorderThickness="1" CornerRadius="999" Padding="12,6">
-          <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" />
+          <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" />
         </Border>
       </ControlTemplate>
     </Setter>
@@ -338,10 +451,26 @@
   </Style>
   <Style Selector="ComboBox">
     <Setter Property="CornerRadius" Value="8" />
-    <Setter Property="MinWidth" Value="240" />
+    <Setter Property="MinWidth" Value="170" />
+  </Style>
+  <!-- Dropdown list: rounded rows, selected row marked with an accent bar (never system blue) -->
+  <Style Selector="ComboBoxItem">
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Margin" Value="4,1" />
+  </Style>
+  <!-- Bar space on every row (transparent), so the selected text does not shift -->
+  <Style Selector="ComboBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="3,0,0,0" />
+  </Style>
+  <Style Selector="ComboBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="{DynamicResource BrushAccent}" />
   </Style>
   <Style Selector="NumericUpDown">
     <Setter Property="CornerRadius" Value="8" />
+  </Style>
+  <Style Selector="NumericUpDown.fixed">
+    <Setter Property="Width" Value="170" />
   </Style>
   <Style Selector="TimePicker">
     <Setter Property="CornerRadius" Value="8" />
@@ -352,6 +481,34 @@
   <Style Selector="ToggleSwitch">
     <Setter Property="OnContent" Value="" />
     <Setter Property="OffContent" Value="" />
+  </Style>
+
+  <!-- ===================================================== Accent colour swatches -->
+  <!-- Round button with a colour dot (Ellipse inside); ring = hover / selected -->
+  <Style Selector="Button.swatchBtn">
+    <Setter Property="Width" Value="34" />
+    <Setter Property="Height" Value="34" />
+    <Setter Property="Padding" Value="3" />
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.swatchBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BrushTextSecondary}" />
+  </Style>
+  <Style Selector="Button.swatchBtn:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.swatchBtn.selected">
+    <Setter Property="BorderBrush" Value="{DynamicResource BrushTextPrimary}" />
+  </Style>
+  <Style Selector="Button.swatchBtn.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="{DynamicResource BrushTextPrimary}" />
   </Style>
 
   <!-- ===================================================== Settings rows -->

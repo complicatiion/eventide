@@ -15,7 +15,7 @@ public sealed class SettingsStore
     public const string PortableMarker = "Eventide.portable";
     private const string MutexName = @"Local\Eventide.SettingsFile";
 
-    private static readonly JsonSerializerOptions Json = new()
+    internal static readonly JsonSerializerOptions Json = new()
     {
         WriteIndented = true,
         Converters = { new JsonStringEnumConverter() },
@@ -37,7 +37,70 @@ public sealed class SettingsStore
         ? Path.Combine(AppContext.BaseDirectory, "data")
         : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Eventide");
 
+    /// <summary>
+    /// Start values of the installer (theme, accent, transparency, hints – read from the registry by the app).
+    /// Applied once per settings file: new files, files of older versions, imports without these values and resets.
+    /// </summary>
+    public static Action<EventideSettings>? InstallerDefaults { get; set; }
+
     public EventideSettings Load() => WithLock(LoadUnlocked);
+
+    /// <summary>Applies <see cref="InstallerDefaults"/> if not done yet for these settings.</summary>
+    internal static EventideSettings InitAppearance(EventideSettings settings)
+    {
+        if (!settings.AppearanceInitialized)
+        {
+            InstallerDefaults?.Invoke(settings);
+            settings.AppearanceInitialized = true;
+            settings.Normalize();
+        }
+
+        return settings;
+    }
+
+    public static string Serialize(EventideSettings settings) => JsonSerializer.Serialize(settings, Json);
+
+    /// <summary>Parses settings JSON (import); throws <see cref="JsonException"/> / <see cref="FormatException"/> on invalid content.</summary>
+    public static EventideSettings Parse(string json) =>
+        (JsonSerializer.Deserialize<EventideSettings>(json, Json) ?? throw new FormatException("empty settings")).Normalize();
+
+    /// <summary>
+    /// Export file: everything except transient state (pause end, update check bookkeeping).
+    /// </summary>
+    public static string Export(EventideSettings settings)
+    {
+        var copy = settings.Clone();
+        copy.PausedUntil = null;
+        copy.LastUpdateCheck = null;
+        copy.NotifiedVersion = null;
+        copy.LatestVersion = null;
+        copy.LatestReleaseUrl = null;
+        return Serialize(copy);
+    }
+
+    /// <summary>Replaces the settings with an imported file (keeps the autostart marker and the running pause state).</summary>
+    public EventideSettings Import(string json)
+    {
+        var imported = Parse(json);
+        return WithLock(() =>
+        {
+            var current = LoadUnlocked();
+            imported.AutostartInitialized = current.AutostartInitialized;
+            imported.PausedUntil = current.PausedUntil;
+            InitAppearance(imported);
+            imported.Normalize();
+            SaveUnlocked(imported);
+            return imported;
+        });
+    }
+
+    /// <summary>Back to defaults; "Start with Windows" (registry) is not touched and not switched on again.</summary>
+    public EventideSettings Reset() => WithLock(() =>
+    {
+        var fresh = InitAppearance(new EventideSettings { AutostartInitialized = true }.Normalize());
+        SaveUnlocked(fresh);
+        return fresh;
+    });
 
     /// <summary>Reads the current file, applies <paramref name="change"/> and writes it back – atomically for both processes.</summary>
     public EventideSettings Update(Action<EventideSettings> change) => WithLock(() =>
@@ -59,7 +122,7 @@ public sealed class SettingsStore
                 var loaded = JsonSerializer.Deserialize<EventideSettings>(json, Json);
                 if (loaded is not null)
                 {
-                    return loaded.Normalize();
+                    return InitAppearance(loaded.Normalize());
                 }
             }
         }
@@ -69,7 +132,7 @@ public sealed class SettingsStore
             TryBackupDamaged();
         }
 
-        return new EventideSettings().Normalize();
+        return InitAppearance(new EventideSettings().Normalize());
     }
 
     private void SaveUnlocked(EventideSettings settings)

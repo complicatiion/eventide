@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Platform-neutral logic: colour temperature, sun times, schedule, settings, IPC contract, strings. No package references. -->
+  <!-- Platform-neutral logic: colour temperature, sun times, schedule, settings, IPC contract, strings, city search, update check. No package references. -->
   <PropertyGroup>
     <RootNamespace>Eventide.Core</RootNamespace>
     <AssemblyName>Eventide.Core</AssemblyName>
@@ -8,6 +8,11 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Eventide.Core.Tests" />
+  </ItemGroup>
+
+  <!-- Offline city list for the location search (GeoNames, CC BY – see licenses/third-party/GEONAMES.md) -->
+  <ItemGroup>
+    <EmbeddedResource Include="Data\cities.tsv.gz" LogicalName="Eventide.Core.Data.cities.tsv.gz" />
   </ItemGroup>
 
 </Project>

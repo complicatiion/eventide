@@ -4,6 +4,21 @@ namespace Eventide.Core.Color;
 public readonly record struct RgbFactors(double R, double G, double B)
 {
     public static RgbFactors Neutral { get; } = new(1, 1, 1);
+
+    /// <summary>Red light mode: only red stays (a trace of green keeps dark red readable).</summary>
+    public static RgbFactors RedLight { get; } = new(1, 0.06, 0);
+
+    public bool IsNeutral => R >= 0.9999 && G >= 0.9999 && B >= 0.9999;
+
+    /// <summary>Linear blend: t = 0 → <paramref name="a"/>, t = 1 → <paramref name="b"/>.</summary>
+    public static RgbFactors Lerp(RgbFactors a, RgbFactors b, double t)
+    {
+        t = Math.Clamp(t, 0, 1);
+        return new RgbFactors(a.R + ((b.R - a.R) * t), a.G + ((b.G - a.G) * t), a.B + ((b.B - a.B) * t));
+    }
+
+    /// <summary>Rounded copy (stable cache key for the gamma limit search).</summary>
+    public RgbFactors Rounded() => new(Math.Round(R, 3), Math.Round(G, 3), Math.Round(B, 3));
 }
 
 /// <summary>

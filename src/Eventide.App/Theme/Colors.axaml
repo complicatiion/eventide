@@ -26,6 +26,16 @@
   <Color x:Key="ColorInfo">#8FB8E8</Color>
   <Color x:Key="ColorInfoSoft">#263247</Color>
 
+  <!-- Start values (Eventide theme); Theme/ThemeManager.cs replaces all brushes at runtime -->
+  <SolidColorBrush x:Key="BrushWindow" Color="#202734" />
+  <SolidColorBrush x:Key="BrushBgOpaque" Color="#202734" />
+  <SolidColorBrush x:Key="BrushFooter" Color="#1B2130" />
+  <SolidColorBrush x:Key="BrushDangerHover" Color="#5A2A30" />
+  <SolidColorBrush x:Key="BrushLogo" Color="#B7D894" />
+  <SolidColorBrush x:Key="BrushLogoNeutral" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="BrushDropDown" Color="#262F40" />
+  <SolidColorBrush x:Key="BrushDropDownHover" Color="#36415A" />
+  <x:Double x:Key="ControlWidth">170</x:Double>
   <SolidColorBrush x:Key="BrushBgApp" Color="#202734" />
   <SolidColorBrush x:Key="BrushBgSidebar" Color="#1B2130" />
   <SolidColorBrush x:Key="BrushSurfaceCard" Color="#262F40" />

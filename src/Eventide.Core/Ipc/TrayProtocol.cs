@@ -46,6 +46,12 @@ public static class TrayCommand
 
     /// <summary>Restore the display colours and quit (installer, update).</summary>
     public const string Exit = "exit";
+
+    /// <summary>"Warmer" / "cooler" by <see cref="TrayRequest.Kelvin"/> (negative = warmer).</summary>
+    public const string AdjustNight = "adjustNight";
+
+    /// <summary>Update check finished in the settings window – refresh the stored result.</summary>
+    public const string UpdateCheck = "updateCheck";
 }
 
 public sealed record TrayRequest(string Command, int? Kelvin = null, int? Minutes = null);
@@ -97,4 +103,16 @@ public sealed record TrayStatus
     public bool PreviewActive { get; init; }
 
     public int DisplayCount { get; init; }
+
+    public bool RedMode { get; init; }
+
+    public string? ActiveProfile { get; init; }
+
+    /// <summary>Program that triggered the automatic pause ("photoshop.exe", or "fullscreen"), null = not auto-paused.</summary>
+    public string? AutoPausedBy { get; init; }
+
+    public bool HotkeysEnabled { get; init; }
+
+    /// <summary>Hotkeys Windows refused (already used by another program), e.g. "Ctrl+Alt+Shift+E".</summary>
+    public IReadOnlyList<string> HotkeyConflicts { get; init; } = [];
 }
