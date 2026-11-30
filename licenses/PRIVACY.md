@@ -2,7 +2,9 @@
 
 Eventide is **local-first**:
 
-- **No network connections.** Eventide contains no network code. There is no telemetry, no update check, no account and no cloud.
+- **No telemetry, no account, no cloud.**
+- **One optional network connection – the update check (off by default).** If you switch it on (Settings › General › Check for updates), Eventide asks `api.github.com/repos/complicatiion/Eventide/releases/latest` at most once a day, and when you click *Check now*. GitHub receives your IP address and the user agent `Eventide/<version>` (GitHub's privacy statement applies). Nothing is downloaded or installed; a new version is only announced and linked.
+- **City search is offline.** The city list (GeoNames) ships with Eventide; searching sends nothing anywhere.
 - **No external resources.** Fonts and icons are embedded.
 - **Location.** The automatic mode needs an approximate position to calculate sunset and sunrise.
   - You can enter it by hand or click *Use Windows location*. In that case Eventide asks the Windows location service **once**, which shows the Windows permission prompt.
@@ -15,7 +17,7 @@ Eventide is **local-first**:
 
 | Location | Content |
 | --- | --- |
-| `%AppData%\Eventide\settings.json` (portable: `data\settings.json`) | enabled, mode, intensity / own value, location (rounded), schedule times, transition, pause end, language |
+| `%AppData%\Eventide\settings.json` (portable: `data\settings.json`) | enabled, mode, intensity / own value, red light mode, profiles, location (rounded) and city name, schedule times, transition, pause default and end, language, per-monitor settings (monitor device path and name), automatic-pause program names, hotkey switch, update check switch, time and result of the last update check |
 | `%AppData%\Eventide\error.log` (portable: `data\error.log`) | only if the tray hits an unexpected error: time and exception text |
 | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\Eventide` | start with Windows (if enabled) |
 | `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ICM\GdiIcmGammaRange` | extended gamma range (only if you enable it; system-wide) |

@@ -2,7 +2,7 @@
 
 ## Eventide
 
-Eventide is released under the **MIT License** – see [LICENSE.md](LICENSE.md).
+Eventide is released under the **MIT License** – see [LICENSE.md](LICENSE.md) (identical copy in the repository root).
 Copyright © 2026 Sven Klocke (*sksdesign | complicatiion*).
 
 | Document | Content |
@@ -24,6 +24,7 @@ Components shipped with Eventide keep their own copyrights and licenses. The ful
 | CommunityToolkit.Mvvm | 8.4.0 | MIT | library | [third-party/COMMUNITYTOOLKIT-MVVM.md](third-party/COMMUNITYTOOLKIT-MVVM.md) |
 | Material Design Icons (Pictogrammers) | 7.4.47 | Apache-2.0 | vector icons (window) and rendered PNGs (tray menu) | [third-party/MATERIAL-DESIGN-ICONS.md](third-party/MATERIAL-DESIGN-ICONS.md) |
 | Inter (font) | 4.x | SIL OFL 1.1 | embedded font | [third-party/INTER-FONT.md](third-party/INTER-FONT.md) |
+| GeoNames city list | snapshot 2020-03-18 | CC BY | embedded data (offline city search), reduced | [third-party/GEONAMES.md](third-party/GEONAMES.md) |
 
 Shared license texts: [Apache License 2.0](third-party/LICENSE-APACHE-2.0.md) · [SIL Open Font License 1.1](third-party/LICENSE-OFL-1.1.md) · [MIT](third-party/LICENSE-MIT.md) · [BSD 3-Clause](third-party/LICENSE-BSD-3-CLAUSE.md)
 
